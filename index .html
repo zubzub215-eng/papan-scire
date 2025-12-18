@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taekwondo Remote</title>
+<style>
+body { font-family:Arial,sans-serif; text-align:center; background:#111; color:#fff; margin:0; padding:20px;}
+h1 { margin-bottom:20px;}
+button { padding:15px 20px; margin:10px; font-size:1.2rem; border-radius:10px; border:none; cursor:pointer;}
+.red { background:red; color:#fff; }
+.blue { background:blue; color:#fff; }
+.control { margin-top:30px;}
+</style>
+</head>
+<body>
+
+<h1>Taekwondo Remote</h1>
+
+<div id="teamSelect">
+  <p>Pilih Tim Anda:</p>
+  <button onclick="selectTeam('red')">Red</button>
+  <button onclick="selectTeam('blue')">Blue</button>
+</div>
+
+<audio id="ding" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/dist/socket.io.min.js"></script>
+<script>
+const socket = io('http://localhost:3000'); // ganti server mu
+let scores = { red:0, blue:0 };
+let myTeam = null;
+const ding = document.getElementById('ding');
+const threshold = 15; // percepatan untuk deteksi tendangan
+let lastTime = 0;
+
+// Pilih tim
+function selectTeam(team){
+  myTeam = team;
+  document.getElementById('teamSelect').style.display = 'none';
+  alert(`Anda bermain sebagai ${team.toUpperCase()}`);
+}
+
+// Update skor ke server
+function addPoint(team, point=1){
+  scores[team] += point;
+  socket.emit('scoreUpdate', scores);
+  ding.play();
+}
+
+// Accelerometer
+if (window.DeviceMotionEvent) {
+  window.addEventListener('devicemotion', event=>{
+    if(!myTeam) return;
+    const current = new Date().getTime();
+    if(current - lastTime < 500) return; // debounce
+    const acc = event.accelerationIncludingGravity;
+    const magnitude = Math.sqrt(acc.x**2 + acc.y**2 + acc.z**2);
+    if(magnitude > threshold){
+      addPoint(myTeam);
+      lastTime = current;
+    }
+  });
+} else {
+  alert("Browser tidak mendukung accelerometer");
+}
+</script>
+</body>
+</html>
